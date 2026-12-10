@@ -22,11 +22,11 @@ class ViewALLUsage(PgView):
       super().__init__()
       self.VUSG = {
          'SNMS' : "ABCDEFGHKMNOPQRSTUVWY",            # all available short field names in FLDS
-         'OPTS' : 'AabcCdDeEfghHIkmnLMNoOqsStTUvVwyz', # all available options, used for self.params
+         'OPTS' : 'AabcCdDeEfghHIkmLMNoOqsStTUvVwyz', # all available options, used for self.params
          'NOPT' : 'abhwz',                            # stand alone option without inputs
          'ACND' : 'cdefgkmMoqStvy',                   # available array condition options
-         'RCND' : 'DsNT',                             # available range condition options
-         'CNDS' : 'acdDeEfgkmMnNoqsStTvVy',           # condition options, ACND, RCND and 'a'
+         'RCND' : 'DsNTV',                             # available range condition options
+         'CNDS' : 'acdDefgkmMNoqsStTvVy',           # condition options, ACND, RCND and 'a'
          'HCND' : 'N',                                # condition options for having clause
          'ECND' : 'my',                               # condition options need evaluating
          'TCND' : 'dDmy',                             # temporal condition options

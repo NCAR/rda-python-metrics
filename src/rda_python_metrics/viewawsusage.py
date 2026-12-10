@@ -20,13 +20,13 @@ class ViewAWSUsage(PgView):
       super().__init__()
       self.VUSG = {
          'SNMS' : "ABCDEHIKMNOPQRSTUWY",           # all available short field names in FLDS
-         'OPTS' : 'AabcCdDeEhHikLmMnoOqsStTUwyz',  # all available options, used for params
+         'OPTS' : 'AabcCdDeEhHiIkLmMnoOqsStTUwyz',  # all available options, used for params
          'NOPT' : 'abhnwz',                        # stand alone option without inputs
-         'ACND' : 'cdeiIkmMoqSty',                 # available array condition options
-         'RCND' : 'DEsT',                          # available range condition options
-         'CNDS' : 'acdDeEiIkmMnoqsStTy',           # condition options, ACND, RCND and 'a'
+         'ACND' : 'cdeikmMoqSty',                 # available array condition options
+         'RCND' : 'DsT',                          # available range condition options
+         'CNDS' : 'acdDeikmMnoqsStTy',           # condition options, ACND, RCND and 'a'
          'ECND' : 'my',                            # condition options need evaluating
-         'SFLD' : 'DEIKNOTUW',                     # string fields, to be quoted in condition
+         'SFLD' : 'DEIKNOPTUW',                     # string fields, to be quoted in condition
          'UFLD' : 'NO',                            # string fields must be in upper case
          'LFLD' : 'EMPT'                           # string fields must be in lower case
       }

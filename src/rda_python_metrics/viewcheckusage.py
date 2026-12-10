@@ -23,11 +23,11 @@ class ViewCheckUsage(PgView):
       super().__init__()
       self.VUSG = {
          'SNMS' : "ABCDEFGHIJKLMNPQRSTUVWYZ",   # all available short field names in FLDS
-         'OPTS' : 'aABcCdDhHilLmnOqrsStTwyz',  # all available options, used for params
-         'NOPT' : 'abwz',                      # stand alone option without inputs
-         'ACND' : 'cdhilLmnsSty',              # available array condition options
+         'OPTS' : 'aAbBcCdDhHiLmnOqrsStTwyz',  # all available options, used for params
+         'NOPT' : 'awz',                      # stand alone option without inputs
+         'ACND' : 'bcdhimnsSty',              # available array condition options
          'RCND' : 'BDqrT',                     # available range condition options
-         'CNDS' : 'aBcdDhilmnqrsStTy',         # condition options, ACND, RCND and 'a'
+         'CNDS' : 'abBcdDhimnqrsStTy',         # condition options, ACND, RCND and 'a'
          'HCND' : '',                          # condition options for having clause
          'ECND' : 'my',                        # condition options need evaluating
          'SFLD' : 'CDHNSTW',                   # string fields, to be quoted in condition

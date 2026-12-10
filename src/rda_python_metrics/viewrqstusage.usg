@@ -88,6 +88,7 @@
                                      Escape '@' in shell, e.g. 'zji\@ucar.edu'.
    -E StartDate [EndDate]            Requests by users notified of dataset
                                      updates between these dates.
+                                     Needs exactly one -t dataset.
    -f FileNameList                   Requests for these file names.
    -F MinFileName [MaxFileName]      File names in this range.
    -g OrgNames                       Users from these organization names.
@@ -95,6 +96,7 @@
                                      emails users registered with.
    -i FirstNameList                  Users with these first names.
    -I EmailIDList                    Requests by users for these email IDs.
+                                     Needs exactly one -t dataset; not with -E.
    -l LastNameList                   Users with these last names.
    -m MonthList                      Requests in these months (YYYY-MM).
    -M RequestTypeList                Requests via these download methods.
