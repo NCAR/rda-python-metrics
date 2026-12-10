@@ -129,7 +129,7 @@ class ViewORDUsage(PgView):
       # related to a field name if it is not in keys SNS
       self.SNS = {
          'c' : 'N', 'd' : 'D', 'D' : 'D', 'e' : 'E', 'g' : 'G', 'i' : 'I', 'j' : 'J',
-         'k' : 'K', 'l' : 'L', 'm' : 'M', 'M' : 'W', 'n' : 'V', 'N' : 'H', 'o' : 'O',
+         'k' : 'K', 'l' : 'L', 'm' : 'M', 'M' : 'W', 'n' : 'V', 'v' : 'V', 'N' : 'H', 'o' : 'O',
          'q' : 'Q', 's' : 'S', 'S' : 'P', 't' : 'T', 'T' : 'T', 'y' : 'Y'
       }
       self.tablenames = self.fieldnames = self.condition = ''

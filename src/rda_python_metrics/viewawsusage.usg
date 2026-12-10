@@ -80,10 +80,12 @@
    -e EMailList                      Reads by users with these emails.
    -E StartDate [EndDate]            Reads by users notified of dataset
                                      updates between these dates.
+                                     Needs exactly one -t dataset.
    -h                                Pair with -e to include historical
                                      emails users registered with.
    -i IPAddresses                    Reads from these IP addresses.
    -I EmailIDList                    Reads by users for these email IDs.
+                                     Needs exactly one -t dataset; not with -E.
    -k RegionNames                    Users from these regions.
    -m MonthList                      Reads in these months (YYYY-MM).
    -M AccessMethods                  Reads via these access methods.

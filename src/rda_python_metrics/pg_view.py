@@ -599,40 +599,40 @@ class PgView(PgUtil, PgDBI):
       return sindices
 
    def notice_condition(self, dates, emids, dsid):
-      """Create condition for emails of users being notified for data updates."""
-      cond = "dsid = '{}' AND ".format(dsid)
-      count = len(emids) if emids else 0
-      if count > 0:
-         if count == 1:
-            cond += "emid = " + emids[0]
-         else:
-            cond += "emid IN ("
-            for i in range(count):
-               if i > 0: cond += ", "
-               cond += emids[i]
-            cond += ")"
-      else:
-         count = len(dates) if dates else 0
-         if count == 1:
+      """Create condition for emails of users being notified for data updates.
+
+      Args:
+         dates (list | None): -E StartDate [EndDate] of the email notices.
+         emids (list | None): -I email notice IDs (emnotice.emid); used instead of dates when given.
+         dsid (str): The -t dataset, quoted or not.
+
+      Each caller has already joined "emreceive" to its usage table on email
+      (join_query_tables). That table entry is replaced here by the DISTINCT emails
+      that received the notices found, aliased emreceive, so a user who received
+      several of the notices still counts each usage row once.
+
+      Returns:
+         str: '' (the condition is the join itself); exits if no notice is found.
+      """
+      cond = "dsid = '{}'".format(dsid.strip("'"))
+      if emids:
+         try:
+            ids = [str(int(emid)) for emid in emids]
+         except ValueError:
+            return self.pglog("-I: email notice IDs must be integers: {}".format(' '.join(emids)), self.LGWNEX)
+         cond += " AND emid IN ({})".format(', '.join(ids))
+      elif dates:
+         if len(dates) == 1 or not dates[1]:
             cond += " AND date >= '{}'".format(dates[0])
          else:
             cond += " AND date BETWEEN '{}' AND '{}'".format(dates[0], dates[1])
-      pgrecs = self.pgmget("emnotice", "emid", cond,  self.PGDBI['LOGACT']|self.EXITLG)
-      count = len(pgrecs['emid']) if pgrecs else 0
-      if count > 0:
-         emids = pgrecs['emid']
-      else:
-         self.pglog("Not Email Notice sent for " + cond, self.PGDBI['LOGACT']|self.EXITLG)
-      cond = " AND emreceive.emid "
-      if count == 1:
-         cond += "= " + emids[0]
-      else:
-         cond += "IN ("
-         for i in range(count):
-            if i > 0: cond += ", "
-            cond += emids[i]
-         cond += ")"
-      return cond
+      pgrecs = self.pgmget("emnotice", "emid", cond, self.LGEREX)
+      if not pgrecs or not pgrecs['emid']:
+         return self.pglog("No Email Notice sent for " + cond, self.LGWNEX)
+      ids = ', '.join(str(emid) for emid in pgrecs['emid'])
+      recipients = "(SELECT DISTINCT email FROM emreceive WHERE emid IN ({})) emreceive".format(ids)
+      self.tablenames = re.sub(r'(^|, )emreceive(?=,|$)', lambda ms: ms.group(1) + recipients, self.tablenames)
+      return ''
 
    def include_historic_emails(self, emails, opt):
       """Get email list including historical ones."""

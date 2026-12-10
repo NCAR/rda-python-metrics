@@ -85,6 +85,7 @@
    -e EMailList                      Orders by users with these emails.
    -E StartDate [EndDate]            Orders by users notified of dataset
                                      updates between these dates.
+                                     Needs exactly one -t dataset.
    -g OrgNames                       Users from these organization names.
    -h                                Pair with -e to include historical
                                      emails users registered with.

@@ -22,13 +22,13 @@ class ViewCODUsage(PgView):
       super().__init__()
       self.VUSG = {
          'SNMS' : "ABCDEGHIJKMNOPQRSTUVY",          # cod available short field names in FLDS
-         'OPTS' : 'AabcCdDeEghHikLmnoOqStTUwyz',    # cod available options, used for params
+         'OPTS' : 'AabcCdDeEghHiIkLmoOqStTUwyz',    # cod available options, used for params
          'NOPT' : 'abhwz',                          # stand alone option without inputs
-         'ACND' : 'cdegiIkmoqSty',                  # available array condition options
-         'RCND' : 'DET',                            # available range condition options
-         'CNDS' : 'acdDeEgiIkmMnoqStTy',            # condition options, ACND, RCND and 'a'
+         'ACND' : 'cdegikmoqSty',                  # available array condition options
+         'RCND' : 'DT',                            # available range condition options
+         'CNDS' : 'acdDegikmoqStTy',            # condition options, ACND, RCND and 'a'
          'ECND' : 'my',                             # condition options need evaluating
-         'SFLD' : 'DEGIKNOTU',                      # string fields, to be quoted in condition
+         'SFLD' : 'DEGIKNOPTU',                      # string fields, to be quoted in condition
          'UFLD' : 'NO',                             # string fields must be in upper case
          'LFLD' : 'EMPT'                            # string fields must be in lower case
       }

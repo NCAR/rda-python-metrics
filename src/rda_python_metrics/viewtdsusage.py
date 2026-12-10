@@ -22,13 +22,13 @@ class ViewTDSUsage(PgView):
       super().__init__()
       self.VUSG = {
          'SNMS' : "ABCDEFHIKMNOPQRSTUWY",           # all available short field names in FLDS
-         'OPTS' : 'AabcCdDeEfhHikLmMnoOqsStTUwyz',  # all available options, used for params
+         'OPTS' : 'AabcCdDeEfhHiIkLmMnoOqsStTUwyz',  # all available options, used for params
          'NOPT' : 'abhnwz',                         # stand alone option without inputs
-         'ACND' : 'cdefiIkmMoqSty',                 # available array condition options
-         'RCND' : 'DEsT',                           # available range condition options
-         'CNDS' : 'acdDeEfiIkmMnoqsStTy',           # condition options, ACND, RCND and 'a'
+         'ACND' : 'cdefikmMoqSty',                 # available array condition options
+         'RCND' : 'DsT',                           # available range condition options
+         'CNDS' : 'acdDefikmMnoqsStTy',           # condition options, ACND, RCND and 'a'
          'ECND' : 'my',                             # condition options need evaluating
-         'SFLD' : 'DEFIKNOTUW',                     # string fields, to be quoted in condition
+         'SFLD' : 'DEFIKNOPTUW',                     # string fields, to be quoted in condition
          'UFLD' : 'FNO',                            # string fields must be in upper case
          'LFLD' : 'EMPT'                            # string fields must be in lower case
       }

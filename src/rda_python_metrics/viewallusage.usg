@@ -99,12 +99,14 @@
    -e EMailList                      Reads by users with these emails.
    -E StartDate [EndDate]            Reads by users notified of dataset
                                      updates between these dates.
+                                     Needs exactly one -t dataset.
    -f DataFormats                    Reads in datasets with these formats.
    -g SourceGroups                   Usage source groups: W,G,T,O,A,C,P
                                      (see GROUP column).
    -h                                Pair with -e to include historical
                                      emails users registered with.
    -I EmailIDList                    Reads by users for these email IDs.
+                                     Needs exactly one -t dataset; not with -E.
    -k RegionList                     Users from these regions.
    -m MonthList                      Reads in these months (YYYY-MM).
    -M MethodList                     Reads via these methods.
