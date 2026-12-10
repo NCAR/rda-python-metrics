@@ -45,8 +45,11 @@ class PgView(PgUtil, PgDBI):
       if not argv: raise ViewError("{}: no options given".format(getattr(self, 'pgname', 'view')))
       self.CAPTURE = True
       self.RESULT = self.LASTERR = None
-      self.read_parameters(argv)
-      self.start_actions()
+      try:
+         self.read_parameters(argv)
+         self.start_actions()
+      finally:
+         self.CAPTURE = False   # pglog/pgexit/simple_output act as usual again
       return self.RESULT
 
    def pglog(self, msg, logact = None):
@@ -74,7 +77,8 @@ class PgView(PgUtil, PgDBI):
       cols = params['C'][0]
       data = cols.replace('X', '')
       rcnt = len(records[data[0]]) if data else 0
-      if 'A' in params: rcnt = min(rcnt, int(params['A'][0]))   # -A: at most that many records
+      alimit = int(params['A'][0]) if 'A' in params else 0
+      if alimit > 0: rcnt = min(rcnt, alimit)   # -A: at most that many records; 0 = all, as simple_output()
       ret = {'columns': list(cols), 'titles': [], 'right': [], 'precision': [], 'rows': [], 'totals': None}
       for sn in cols:
          fld = flds[sn]

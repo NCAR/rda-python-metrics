@@ -59,3 +59,18 @@ def test_command_line_still_prints(capsys, monkeypatch):
    v.start_actions()
    out = capsys.readouterr().out
    assert 'YEAR' in out and '#READ' in out and '7' in out and v.RESULT is None
+
+
+def test_limit_zero_means_all_rows_as_on_the_command_line():
+   v = make_view({2025: {'T': ['d627000', 'd084001', 'd633000'], 'H': [5, 3, 9]}})
+   res = v.run_view(['-C', 'TH', '-y', '2025', '-o', 'ALL', '-O', 'h', '-w', '-A', '0'])
+   assert len(res['rows']) == 3
+
+
+def test_capture_ends_with_run_view():
+   v = make_view({2025: {'Y': ['2025'], 'H': [7]}})
+   v.run_view(['-C', 'YH', '-y', '2025', '-o', 'ALL'])
+   assert v.CAPTURE is False
+   with pytest.raises(ViewError):
+      v.run_view(['-C', 'TH', '-y', '2026'])
+   assert v.CAPTURE is False
