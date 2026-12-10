@@ -606,8 +606,13 @@ class PgView(PgUtil, PgDBI):
          emids (list | None): -I email notice IDs (emnotice.emid); used instead of dates when given.
          dsid (str): The -t dataset, quoted or not.
 
+      Each caller has already joined "emreceive" to its usage table on email
+      (join_query_tables). That table entry is replaced here by the DISTINCT emails
+      that received the notices found, aliased emreceive, so a user who received
+      several of the notices still counts each usage row once.
+
       Returns:
-         str: " AND emreceive.emid ..." for the notices found; exits if none.
+         str: '' (the condition is the join itself); exits if no notice is found.
       """
       cond = "dsid = '{}'".format(dsid.strip("'"))
       if emids:
@@ -624,7 +629,10 @@ class PgView(PgUtil, PgDBI):
       pgrecs = self.pgmget("emnotice", "emid", cond, self.LGEREX)
       if not pgrecs or not pgrecs['emid']:
          return self.pglog("No Email Notice sent for " + cond, self.LGWNEX)
-      return " AND emreceive.emid IN ({})".format(', '.join(str(emid) for emid in pgrecs['emid']))
+      ids = ', '.join(str(emid) for emid in pgrecs['emid'])
+      recipients = "(SELECT DISTINCT email FROM emreceive WHERE emid IN ({})) emreceive".format(ids)
+      self.tablenames = re.sub(r'(^|, )emreceive(?=,|$)', lambda ms: ms.group(1) + recipients, self.tablenames)
+      return ''
 
    def include_historic_emails(self, emails, opt):
       """Get email list including historical ones."""

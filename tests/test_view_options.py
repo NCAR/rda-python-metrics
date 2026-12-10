@@ -53,7 +53,9 @@ def test_notice_dates(module):
    queries, _ = run(module, ['-C', 'TH', '-y', '2025', '-E', '2025-01-01', '2025-02-01', '-t', 'd627000'])
    assert queries[0] == ('emnotice', "dsid = 'd627000' AND date BETWEEN '2025-01-01' AND '2025-02-01'")
    tables, cond = queries[1]
-   assert 'emreceive' in tables and cond.count('emreceive.emid IN (7, 8)') == 1
+   # distinct recipients: a user who received both notices counts each usage row once
+   assert '(SELECT DISTINCT email FROM emreceive WHERE emid IN (7, 8)) emreceive' in tables
+   assert tables.count('emreceive') == 2 and '.email = emreceive.email' in cond and 'emid' not in cond
 
 
 @pytest.mark.parametrize('module', ['viewallusage', 'viewwebusage', 'viewrqstusage', 'viewtdsusage',
@@ -61,7 +63,7 @@ def test_notice_dates(module):
 def test_notice_ids(module):
    queries, _ = run(module, ['-C', 'TH', '-y', '2025', '-I', '7', '8', '-t', 'd627000'])
    assert queries[0] == ('emnotice', "dsid = 'd627000' AND emid IN (7, 8)")
-   assert 'emreceive.emid IN (7, 8)' in queries[1][1]
+   assert '(SELECT DISTINCT email FROM emreceive WHERE emid IN (7, 8)) emreceive' in queries[1][0]
 
 
 def test_notice_start_date_only_and_none_found():
