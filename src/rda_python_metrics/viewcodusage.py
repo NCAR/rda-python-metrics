@@ -126,9 +126,9 @@ class ViewCODUsage(PgView):
       self.pgname = 'viewcodusage'
 
 # function to read parameters
-   def read_parameters(self):
+   def read_parameters(self, argv = None):
       self.view_dbinfo()
-      argv = sys.argv[1:]
+      argv = sys.argv[1:] if argv is None else list(argv)
       inputs = []
       option = 'C'   # default option
       for arg in argv:

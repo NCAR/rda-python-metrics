@@ -123,10 +123,10 @@ class ViewOSDFUsage(PgView):
       self.dfields = []
       self.pgname = 'viewosdfusage'
 
-   def read_parameters(self):
-      """Function to read parameters."""
+   def read_parameters(self, argv = None):
+      """Function to read parameters: the command line, or argv (a list of options) when given."""
       self.view_dbinfo()
-      argv = sys.argv[1:]
+      argv = sys.argv[1:] if argv is None else list(argv)
       inputs = []
       option = 'C'   # default option
       for arg in argv:
