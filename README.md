@@ -41,6 +41,26 @@ The package provides two categories of programs:
 | `viewwebfile` | View web file access records |
 | `viewwebusage` | View web usage statistics |
 
+### Using the view tools from Python
+
+The `view*usage` classes can also be run from a program, e.g. a web form, with the same
+options as on the command line. `run_view()` returns the view as data instead of printing
+it, and raises `ViewError` where the command line version prints a message and exits:
+
+```python
+from rda_python_metrics.pg_view import ViewError
+from rda_python_metrics.viewallusage import ViewALLUsage
+
+try:
+   table = ViewALLUsage().run_view(['-C', 'TH', '-y', '2025', '-O', 'h', '-A', '10'])
+except ViewError as err:
+   print(err)
+# table: columns, titles, right, precision, rows, totals
+```
+
+Use a new instance for each view. The options go into SQL the way the command line puts
+them, so a program must validate values it takes from users.
+
 ## Environment setup
 
 Create a Python environment first; package installs in the next section run

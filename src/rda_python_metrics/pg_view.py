@@ -14,15 +14,88 @@ import re
 from rda_python_common.pg_util import PgUtil
 from rda_python_common.pg_dbi import PgDBI
 
+class ViewError(Exception):
+   """A view could not be generated (bad options, no usage found, database error); raised by
+   run_view() where the command line version prints the message and exits."""
+
+
 class PgView(PgUtil, PgDBI):
 
    """Base class for building and rendering usage query views from PostgreSQL database rdadb."""
 
    def __init__(self):
       super().__init__()  # initialize parent class
+      self.CAPTURE = False   # set by run_view(): keep the result instead of printing it, raise instead of exiting
+      self.RESULT = None     # the result_table() of the last view, when CAPTURE is set
+      self.LASTERR = None    # the last error or abort message logged while CAPTURE is set
+
+   def run_view(self, argv):
+      """Generate a view for a program (e.g. a web form) instead of the command line.
+
+      Args:
+         argv (list[str]): The view's options, exactly as on the command line, e.g.
+            ['-C', 'TY', '-y', '2025', '-O', 'b'].
+
+      Returns:
+         dict: result_table() of the view.
+
+      Raises:
+         ViewError: Where the command line version would print a message and exit.
+      """
+      if not argv: raise ViewError("{}: no options given".format(getattr(self, 'pgname', 'view')))
+      self.CAPTURE = True
+      self.RESULT = self.LASTERR = None
+      try:
+         self.read_parameters(argv)
+         self.start_actions()
+      finally:
+         self.CAPTURE = False   # pglog/pgexit/simple_output act as usual again
+      return self.RESULT
+
+   def pglog(self, msg, logact = None):
+      """Log as PgLOG does; while CAPTURE is set, also remember error and abort messages."""
+      if self.CAPTURE and logact is not None and logact&(self.ERRLOG|self.EXITLG):
+         self.LASTERR = (msg or '').strip() or self.LASTERR
+      return super().pglog(msg, logact)
+
+   def pgexit(self, stat = 0):
+      """Exit as PgLOG does, except while CAPTURE is set: then raise ViewError."""
+      if self.CAPTURE:
+         self.pgdisconnect()    # a failed query may leave the connection unusable
+         raise ViewError(self.LASTERR or "{}: view failed".format(getattr(self, 'pgname', 'view')))
+      return super().pgexit(stat)
+
+   def result_table(self, params, flds, records, totals = None):
+      """The view simple_output() would print, as data.
+
+      Returns:
+         dict: 'columns' (short field names, in order), 'titles', 'right' (True for numeric,
+            right-justified columns), 'precision' (decimal places, 0 for none), 'rows' (lists
+            of values; X is the row number) and 'totals' (a list, None where a column has no
+            total, or None without totals).
+      """
+      cols = params['C'][0]
+      data = cols.replace('X', '')
+      rcnt = len(records[data[0]]) if data else 0
+      alimit = int(params['A'][0]) if 'A' in params else 0
+      if alimit > 0: rcnt = min(rcnt, alimit)   # -A: at most that many records; 0 = all, as simple_output()
+      ret = {'columns': list(cols), 'titles': [], 'right': [], 'precision': [], 'rows': [], 'totals': None}
+      for sn in cols:
+         fld = flds[sn]
+         ret['titles'].append(fld[0])
+         ret['right'].append(fld[4] < 0 or fld[5] > 0)
+         ret['precision'].append(fld[5] if fld[5] > 0 else 0)
+      for j in range(rcnt):
+         ret['rows'].append([j+1 if sn == 'X' else records[sn][j] for sn in cols])
+      if totals:
+         ret['totals'] = ['TOTAL' if sn == 'X' else totals.get(sn) for sn in cols]
+      return ret
 
    def simple_output(self, params, flds, records, totals = None):
       """Generate a simple view without header and page information by using the passed in PgSQL query result."""
+      if self.CAPTURE:
+         self.RESULT = self.result_table(params, flds, records, totals)
+         return
       cols = params['C'][0]
       ccnt = len(cols)        # get output dimensions
       sep = params['L'][0] if 'L' in params else '  '
