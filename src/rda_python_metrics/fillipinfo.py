@@ -143,7 +143,10 @@ class FillIPInfo(PgIPInfo):
       ms = re.match(r'^(\d+)-', date)
       year = ms.group(1)
       table = 'allusage_' + year
-      cond = self.get_usage_condition('date', cnd)
+      # dsrqst order rows (source 'O') take country/region/org_type from the user's
+      # wuser record, and their ip is the dsrqst server's, so filling them from the
+      # ip would file every order under that server (UNITED.STATES, NCAR)
+      cond = self.get_usage_condition('date', cnd) + " AND source IS DISTINCT FROM 'O'"
       pgrecs = self.pgmget(table, 'aidx, email, ip', cond, self.LGEREX)
       if not pgrecs: return 0
       cnt = len(pgrecs['ip']) if pgrecs else 0

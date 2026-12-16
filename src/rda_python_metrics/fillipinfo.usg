@@ -69,6 +69,10 @@
    fillipinfo -f -t allusage -y 2026
 
  NOTE:
+   Order records in allusage (source 'O', written by dsrqst) are never
+   touched: their country, region and org_type come from the user's wuser
+   record, and their ip is the dsrqst server's, not the user's.
+
    A record written while ipinfo was answering 429 was placed by geoip2 alone
    and has no org_name. An unplaceable address was filed as UNITED.STATES
    before version 3.0.15 and as UNKNOWN after it, so the older rows cannot be
