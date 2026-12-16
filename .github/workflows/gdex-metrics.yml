@@ -43,10 +43,11 @@ jobs:
     - name: Install gdex-metrics, then this rda-python-metrics over the PyPI one
       run: |
         python -m pip install --upgrade pip
-        pip install pytest ./rda-python-metrics ./gdex-python-metrics
-        # gdex-metrics may require a newer rda_python_metrics than this branch's version;
-        # test this code all the same
-        pip install --no-deps --force-reinstall ./rda-python-metrics
+        # separate steps: gdex-metrics may require a newer rda_python_metrics than this
+        # branch's version, which one combined install would refuse as a conflict
+        pip install pytest ./rda-python-metrics          # this branch and its dependencies
+        pip install ./gdex-python-metrics                # may pull a newer one from PyPI
+        pip install --no-deps --force-reinstall ./rda-python-metrics   # test this code all the same
         python -c "import rda_python_metrics, os; print('testing', os.path.dirname(rda_python_metrics.__file__))"
     - name: Run the gdex-metrics tests
       working-directory: gdex-python-metrics
