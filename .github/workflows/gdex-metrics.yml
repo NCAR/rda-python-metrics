@@ -1,0 +1,55 @@
+# gdex-metrics compatibility: runs the NCAR/gdex-python-metrics test suite (the web app at
+# gdexms.k8s.ucar.edu/metrics, which builds its report forms and guides from these view
+# tools) against THIS code, on every pull request to main and every push to main.
+# A change to a view tool's VUSG/FLDS/SNS tables, run_view() or a .usg file that would
+# break the web app fails here, on the rda-python-metrics PR, before it is released.
+# gdex-python-metrics is public, so no token is needed.
+#
+# After a release reaches PyPI, publish.yml tells gdex-python-metrics (repository_dispatch
+# rda-metrics-release), which opens a PR there to use the new version.
+
+name: gdex-metrics compatibility
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gdex-metrics:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out rda-python-metrics
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        path: rda-python-metrics
+        persist-credentials: false
+    - name: Check out gdex-python-metrics (main)
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        repository: NCAR/gdex-python-metrics
+        ref: main
+        path: gdex-python-metrics
+        persist-credentials: false
+    - name: Set up Python 3.12
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: "3.12"
+    - name: Install gdex-metrics, then this rda-python-metrics over the PyPI one
+      run: |
+        python -m pip install --upgrade pip
+        pip install pytest ./rda-python-metrics ./gdex-python-metrics
+        # gdex-metrics may require a newer rda_python_metrics than this branch's version;
+        # test this code all the same
+        pip install --no-deps --force-reinstall ./rda-python-metrics
+        python -c "import rda_python_metrics, os; print('testing', os.path.dirname(rda_python_metrics.__file__))"
+    - name: Run the gdex-metrics tests
+      working-directory: gdex-python-metrics
+      run: |
+        # pyproject's pythonpath = ["src"] only adds the web app; the library is the installed one
+        pytest -q
