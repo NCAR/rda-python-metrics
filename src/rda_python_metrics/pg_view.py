@@ -11,6 +11,7 @@
 ###############################################################################
 import os
 import re
+from decimal import Decimal
 from rda_python_common.pg_util import PgUtil
 from rda_python_common.pg_dbi import PgDBI
 
@@ -745,3 +746,86 @@ class PgView(PgUtil, PgDBI):
       for fld in dflds:
          bdict[fld][b] = len(ddict[fld])
       return bdict
+
+   def get_view_records(self, queries, totals = None):
+      """Run a view's per-table queries and group their records as compact_hash_groups() does.
+
+      Args:
+         queries (list[tuple]): (tablenames, fieldnames, condition) for each table queried,
+            e.g. one per yearly usage table.
+         totals (dict | None): filled with the column totals, as compact_hash_groups() fills it;
+            None for no totals (-w).
+
+      Returns:
+         dict: the records, column-oriented and ordered by the group fields.
+
+      With distinct-count fields (self.dfields), the database groups and counts the records
+      (see distinct_group_records()), so the raw records are never fetched.
+      """
+      if self.dfields: return self.distinct_group_records(queries, totals)
+      records = None
+      for (tbls, flds, cond) in queries:
+         pgrecs = self.pgmget(tbls, flds, cond, self.UCLWEX)
+         if pgrecs:
+            if records:
+               for fld in records: records[fld].extend(pgrecs[fld])
+            else:
+               records = pgrecs
+      if not records: self.pglog("No Usage Found For Given Conditions", self.LGWNEX)
+      if totals != None or len(queries) > 1:
+         records = self.compact_hash_groups(records, self.gfields, self.sfields, self.dfields, totals)
+      return records
+
+   def distinct_group_records(self, queries, totals = None):
+      """Group the records and count the distinct values in the database.
+
+      The records a view with distinct-count fields (#UNIQUSER etc.) needs are grouped by the
+      distinct fields too, so there can be millions of them; compact_hash_groups() would then
+      need gigabytes of memory to count them. Here the queries become one subquery, and an
+      outer query groups its records by the group fields only: sum() for the sum fields, and
+      count(DISTINCT) for the distinct fields, plus one when a NULL is among the values, as
+      compact_hash_groups() counts None as a value too. GROUPING SETS adds the totals row.
+
+      Args, return value: as get_view_records().
+      """
+      gflds = self.gfields
+      inner = ' UNION ALL '.join("({})".format(self.prepare_select(tbls, flds, cond))
+                                 for (tbls, flds, cond) in queries)
+      fields = list(gflds)
+      for sn in self.sfields:
+         fields.append("sum({0}) {0}".format(sn))
+      for sn in self.dfields:
+         fields.append("count(DISTINCT {0}) + max(CASE WHEN {0} IS NULL THEN 1 ELSE 0 END) {0}".format(sn))
+      if gflds:
+         gnames = ', '.join(gflds)
+         if totals != None:
+            fields.append("GROUPING({}) _gt".format(gnames))
+            cond = "GROUP BY GROUPING SETS (({}), ())".format(gnames)
+         else:
+            cond = "GROUP BY " + gnames
+      else:
+         cond = "HAVING count(*) > 0"   # one row, and none without records
+      pgrecs = self.pgmget("({}) q".format(inner), ', '.join(fields), cond, self.UCLWEX)
+      if not pgrecs: self.pglog("No Usage Found For Given Conditions", self.LGWNEX)
+      for sn in self.sfields:   # sum() of integers is a numeric in PostgreSQL; keep them integers
+         pgrecs[sn] = [self.integral_value(v) for v in pgrecs[sn]]
+      tidx = None
+      if gflds and totals != None:
+         gts = pgrecs.pop('_GT')
+         tidx = next(i for i in range(len(gts)) if gts[i])   # the totals row
+      elif totals != None:
+         tidx = 0   # the only row is the totals row too
+      if totals != None:
+         for sn in gflds: totals[sn] = None
+         for sn in self.sfields + self.dfields: totals[sn] = pgrecs[sn][tidx]
+         if gflds:
+            for sn in pgrecs: del pgrecs[sn][tidx]
+      if gflds and not pgrecs[gflds[0]]: self.pglog("No Usage Found For Given Conditions", self.LGWNEX)
+      if gflds: pgrecs = self.order_records(pgrecs, gflds)
+      return pgrecs
+
+   @staticmethod
+   def integral_value(val):
+      """An integer for a Decimal with no fraction digits (as sum() of integers returns)."""
+      if isinstance(val, Decimal) and val.as_tuple().exponent >= 0: return int(val)
+      return val

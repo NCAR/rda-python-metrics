@@ -74,3 +74,60 @@ def test_capture_ends_with_run_view():
    with pytest.raises(ViewError):
       v.run_view(['-C', 'TH', '-y', '2026'])
    assert v.CAPTURE is False
+
+
+def test_distinct_counts_are_done_in_the_database():
+   """With a distinct-count field (C = #UNIQUSER) the database groups and counts; one query
+   over all the years, with the totals row from GROUPING SETS."""
+   from decimal import Decimal
+   v = ViewALLUsage()
+   v.queries = []
+   v.view_dbinfo = v.pgdisconnect = lambda *a, **k: None
+
+   def pgmget(tables, fields, cond, logact=0):
+      v.queries.append((tables, fields, cond))
+      return {'T': ['d627000', None, 'd084001'], 'B': [Decimal('2.5000'), Decimal('3.7500'), Decimal('1.2500')],
+              'C': [4, 5, 1], '_GT': [0, 1, 0]}
+   v.pgmget = pgmget
+   res = v.run_view(['-C', 'TBC', '-y', '2024', '2025', '-o', 'ALL'])
+   assert len(v.queries) == 1
+   tables, fields, cond = v.queries[0]
+   assert tables.startswith('((SELECT ') and ' UNION ALL (SELECT ' in tables and tables.endswith(') q')
+   assert 'allusage_2024' in tables and 'allusage_2025' in tables
+   assert 'GROUP BY T, C' in tables          # the per-year queries still group by C
+   assert fields == ('T, sum(B) B, count(DISTINCT C) + max(CASE WHEN C IS NULL THEN 1 ELSE 0 END) C, '
+                     'GROUPING(T) _gt')
+   assert cond == 'GROUP BY GROUPING SETS ((T), ())'
+   assert res['rows'] == [['d084001', Decimal('1.2500'), 1], ['d627000', Decimal('2.5000'), 4]]   # ordered by T
+   assert res['totals'] == [None, Decimal('3.7500'), 5]
+
+
+def test_distinct_counts_without_totals_or_groups():
+   from decimal import Decimal
+   v = ViewALLUsage()
+   v.queries = []
+   v.view_dbinfo = v.pgdisconnect = lambda *a, **k: None
+   answers = [{'T': ['d627000'], 'C': [3]}, {'H': [Decimal('12')], 'C': [7]}]
+   v.pgmget = lambda tables, fields, cond, logact=0: v.queries.append((fields, cond)) or answers.pop(0)
+   res = v.run_view(['-C', 'TC', '-y', '2025', '-o', 'ALL', '-w'])
+   assert v.queries[0] == ('T, count(DISTINCT C) + max(CASE WHEN C IS NULL THEN 1 ELSE 0 END) C', 'GROUP BY T')
+   assert res['rows'] == [['d627000', 3]] and res['totals'] is None
+   v = ViewALLUsage()
+   v.queries = []
+   v.view_dbinfo = v.pgdisconnect = lambda *a, **k: None
+   v.pgmget = lambda tables, fields, cond, logact=0: v.queries.append((fields, cond)) or answers.pop(0)
+   res = v.run_view(['-C', 'HC', '-y', '2025', '-o', 'ALL'])
+   assert v.queries[0][1] == 'HAVING count(*) > 0'
+   assert res['rows'] == [[12, 7]] and type(res['rows'][0][0]) is int     # sum() of integers stays an integer
+   assert res['totals'] == [12, 7]
+
+
+def test_distinct_counts_no_usage():
+   v = ViewALLUsage()
+   v.view_dbinfo = v.pgdisconnect = lambda *a, **k: None
+   v.pgmget = lambda *a, **k: {'T': [None], 'C': [0], '_GT': [1]}    # only the (empty) totals row
+   with pytest.raises(ViewError, match='No Usage Found'):
+      v.run_view(['-C', 'TC', '-y', '2025', '-o', 'ALL'])
+   v.pgmget = lambda *a, **k: {}
+   with pytest.raises(ViewError, match='No Usage Found'):
+      v.run_view(['-C', 'C', '-y', '2025', '-o', 'ALL'])
