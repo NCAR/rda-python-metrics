@@ -170,11 +170,8 @@ class ViewWEBFile(PgView):
       """Function to start actions."""
       usgtable = "wfile"
       self.build_query_strings(usgtable)  # build tablenames, fieldnames, and conditions
-      records = self.pgmget(self.tablenames, self.fieldnames, self.condition, self.UCLWEX)
-      if not records: self.pglog("No Usage Found For Given Conditions", self.LGWNEX)
       totals = None if 'w' in self.params else {}
-      if self.dfields or totals != None:
-         records = self.compact_hash_groups(records, self.gfields, self.sfields, self.dfields, totals)
+      records = self.get_view_records([(self.tablenames, self.fieldnames, self.condition)], totals)
       if 'j' in self.params or 'J' in self.params:
          j = 1 if 'j' in self.params else 0
          J = 1 if 'J' in self.params else 0

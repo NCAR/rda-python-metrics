@@ -178,11 +178,8 @@ class ViewAWSUsage(PgView):
       """Function to start actions."""
       usgtable = "awsusage"
       self.build_query_strings(usgtable)  # build tablenames, fieldnames, and conditions
-      records = self.pgmget(self.tablenames, self.fieldnames, self.condition, self.UCLWEX)
-      if not records: self.pglog("No Usage Found For Given Conditions", self.LGWNEX)
       totals = None if 'w' in self.params else {}
-      if self.dfields or totals != None:
-         records = self.compact_hash_groups(records, self.gfields, self.sfields, self.dfields, totals)
+      records = self.get_view_records([(self.tablenames, self.fieldnames, self.condition)], totals)
       if 'z' in self.params: records = self.expand_records(records)
       ostr = self.params['O'][0] if 'O' in self.params else self.params['C'][0]
       records = self.order_records(records, ostr.replace('X', ''))

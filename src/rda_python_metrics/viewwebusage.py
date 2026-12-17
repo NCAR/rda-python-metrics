@@ -199,26 +199,18 @@ class ViewWEBUsage(PgView):
       usgtable = "wusage"
       years = self.build_year_list(self.params, self.VUSG)
       self.build_query_strings(usgtable)  # build tablenames, fieldnames, and conditions
-      records = None
       if self.DSID:
          wname = "wfile_" + self.DSID
          self.tablenames = self.tablenames.replace('wfile', wname)
          self.condition = self.condition.replace('wfile', wname)
+      queries = []
       for year in sorted(years):
          tname = "{}_{}".format(usgtable, year)
-         tbls = self.tablenames.replace(usgtable, tname)
-         flds = self.fieldnames.replace(usgtable, tname)
-         cond = self.condition.replace(usgtable, tname)
-         pgrecs = self.pgmget(tbls, flds, cond, self.UCLWEX)
-         if pgrecs:
-            if records:
-               for fld in records: records[fld].extend(pgrecs[fld])
-            else:
-               records = pgrecs
-      if not records: self.pglog("No Usage Found For Given Conditions", self.LGWNEX)
+         queries.append((self.tablenames.replace(usgtable, tname),
+                         self.fieldnames.replace(usgtable, tname),
+                         self.condition.replace(usgtable, tname)))
       totals = None if 'w' in self.params else {}
-      if self.dfields or totals != None or len(years) > 1:
-         records = self.compact_hash_groups(records, self.gfields, self.sfields, self.dfields, totals)
+      records = self.get_view_records(queries, totals)
       if 'z' in self.params: records = self.expand_records(records)
       ostr = self.params['O'][0] if 'O' in self.params else self.params['C'][0]
       records = self.order_records(records, ostr.replace('X', ''))
